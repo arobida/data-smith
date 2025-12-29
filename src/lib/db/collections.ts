@@ -49,13 +49,13 @@ export const hotelOperations = {
 
   // Get a single hotel from cache
   get: async (id: string) => {
-    const data = queryClient.getQueryData<Hotel[]>(['hotels', 'file-sync'])
+    const data = queryClient.getQueryData<Array<Hotel>>(['hotels', 'file-sync'])
     return data?.find((h) => h.id === id)
   },
 
   // Get all hotels from cache
   getAll: async () => {
-    const data = queryClient.getQueryData<Hotel[]>(['hotels', 'file-sync'])
+    const data = queryClient.getQueryData<Array<Hotel>>(['hotels', 'file-sync'])
     return data || []
   },
 }

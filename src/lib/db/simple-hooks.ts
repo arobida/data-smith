@@ -5,7 +5,7 @@ import type { Hotel } from './schema'
 
 // Simple hooks that work with queryCollectionOptions
 export const useHotels = () => {
-  return useQuery<Hotel[]>({
+  return useQuery<Array<Hotel>>({
     queryKey: ['hotels', 'file-sync'],
     queryFn: loadHotelsFromFile,
     staleTime: 5 * 60 * 1000,
@@ -31,13 +31,13 @@ export const useHotelSearch = (params: {
   minPrice?: number
   maxPrice?: number
   minRating?: number
-  amenities?: string[]
+  amenities?: Array<string>
   sortBy?: 'price' | 'rating'
   sortOrder?: 'asc' | 'desc'
 }) => {
   const { data: hotels } = useHotels()
 
-  return useQuery<Hotel[]>({
+  return useQuery<Array<Hotel>>({
     queryKey: ['hotels', 'search', params],
     queryFn: async () => {
       let data = [...(hotels || [])]
@@ -94,7 +94,7 @@ export const useHotelSearch = (params: {
 export const usePaginatedHotels = (page: number, pageSize: number) => {
   const { data: hotels } = useHotels()
 
-  return useQuery<Hotel[]>({
+  return useQuery<Array<Hotel>>({
     queryKey: ['hotels', 'paginated', page, pageSize],
     queryFn: async () => {
       const data = hotels || []

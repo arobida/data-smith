@@ -21,11 +21,13 @@ import { Badge } from '@/components/ui/badge'
 interface HotelListProps {
   searchQuery?: string
   onHotelSelect?: (hotelId: string) => void
+  fallbackHotels?: Array<any> | null // Hotels from fallback generation
 }
 
 export const HotelList: React.FC<HotelListProps> = ({
   searchQuery = '',
   onHotelSelect,
+  fallbackHotels = null,
 }) => {
   // Basic hotel data
   const { data: hotels, isLoading: isLoadingHotels } = useHotels()
@@ -51,12 +53,15 @@ export const HotelList: React.FC<HotelListProps> = ({
   const { data: paginatedHotels, isLoading: isLoadingPaginated } =
     usePaginatedHotels(currentPage, pageSize)
 
-  const displayHotels =
-    searchQuery || searchParams.city || searchParams.minPrice > 0
+  // Use fallback hotels if provided, otherwise use regular data
+  const displayHotels = fallbackHotels
+    ? fallbackHotels.map((h) => h.data) // Extract data from wrapper
+    : searchQuery || searchParams.city || searchParams.minPrice > 0
       ? searchResults
       : paginatedHotels
 
-  const isLoading = isLoadingHotels || isSearching || isLoadingPaginated
+  const isLoading =
+    !fallbackHotels && (isLoadingHotels || isSearching || isLoadingPaginated)
 
   const handleSearchChange = useCallback(
     (field: keyof typeof searchParams, value: any) => {

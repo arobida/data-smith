@@ -128,7 +128,7 @@ await hotelOperations.update('h001', { title: 'Updated Title' })
 await hotelOperations.delete('h001')
 ```
 
-> **Note**: All mutations are in-memory only and will be reset on page refresh. The source file (`src/fake-data/hotels.json`) is read-only.
+> **Note**: All mutations are in-memory only and will be reset on page refresh. The source file (`public/fake-data/hotels.json`) is read-only.
 
 ### Adding New Routes
 
@@ -200,7 +200,9 @@ data-smith/
 ├── public/                    # Static assets
 │   ├── favicon.ico
 │   ├── logo192.png
-│   └── tanstack-*.svg
+│   ├── tanstack-*.svg
+│   └── fake-data/
+│       └── hotels.json      # Source file (read-only)
 ├── src/
 │   ├── components/           # React components
 │   │   ├── providers/       # Context providers
@@ -208,8 +210,6 @@ data-smith/
 │   │   ├── ui/              # shadcn/ui components
 │   │   ├── HotelList.tsx    # Hotel listing component
 │   │   └── example.tsx
-│   ├── fake-data/           # Generated hotel data
-│   │   └── hotels.json      # Source file (read-only)
 │   ├── lib/
 │   │   ├── db/              # Database layer
 │   │   │   ├── api-adapter.ts
@@ -292,7 +292,7 @@ useHotels() → React Components
 
 ### Adding Hotel Data
 
-To add fake hotel data, use the fake-hotel-data-generator agent configured in `.claude/agents/fake-hotel-data-generator.md`. The agent generates validated hotel records and appends to `src/fake-data/hotels.json`.
+To add fake hotel data, use the fake-hotel-data-generator agent configured in `.claude/agents/fake-hotel-data-generator.md`. The agent generates validated hotel records and appends to `public/fake-data/hotels.json`.
 
 ### Testing
 

@@ -10,7 +10,11 @@
       "WebSearch",
       "Bash(grep:*)",
       "Bash(lsof:*)",
-      "Bash(xargs kill:*)"
+      "Bash(xargs kill:*)",
+      "WebFetch(domain:nitro.build)",
+      "WebFetch(domain:h3.unjs.io)",
+      "WebFetch(domain:v1.h3.dev)",
+      "Bash(pkill:*)"
     ]
   }
 }

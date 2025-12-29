@@ -97,7 +97,7 @@ This application uses a **file-based sync engine** with TanStack DB for hotel da
    - All schema exports: `hotelSchema`, `locationSchema`, `ratingSchema`, `priceSchema`, etc.
 
 2. **File-Based Sync** (`file-loader.ts` + `collections.ts`)
-   - Data source: `src/fake-data/hotels.json`
+   - Data source: `public/fake-data/hotels.json`
    - File format: `[{id, createdAt, data: {...hotel}}]` - loader unwraps `.data` property
    - Collection uses `queryCollectionOptions` from `@tanstack/query-db-collection`
    - Configuration: 5-minute stale time, no refetch on window focus (static file)
@@ -127,6 +127,7 @@ hotels.json → loadHotelsFromFile() → queryCollectionOptions → QueryClient 
 ### Working with Hotel Data
 
 **Read Operations:**
+
 ```typescript
 import { useHotels, useHotel, useHotelSearch } from '@/lib/db'
 
@@ -143,11 +144,12 @@ const { data: results } = useHotelSearch({
   minPrice: 100,
   maxPrice: 500,
   sortBy: 'price',
-  sortOrder: 'asc'
+  sortOrder: 'asc',
 })
 ```
 
 **Mutations (In-Memory):**
+
 ```typescript
 import { hotelOperations } from '@/lib/db'
 
@@ -157,7 +159,7 @@ await hotelOperations.create({
   title: 'New Hotel',
   type: 'hotel',
   location: { city: 'Eilat', countryCode: 'IL' },
-  pricePreview: { currency: 'ILS', nightly: 200, total: 200, nights: 1 }
+  pricePreview: { currency: 'ILS', nightly: 200, total: 200, nights: 1 },
   // ... other required fields
 })
 
@@ -169,6 +171,7 @@ await hotelOperations.delete('h001')
 ### TypeScript Configuration Requirements
 
 **Critical settings for file-based sync:**
+
 - `resolveJsonModule: true` - Required for importing JSON files
 - `esModuleInterop: true` - Required for default imports
 - Path aliases via `paths: { "@/*": ["./src/*"] }`
@@ -189,6 +192,7 @@ New shadcn/ui components can be added via `bunx shadcn@latest add <component>` (
 ### Adding Hotel Data
 
 To add fake hotel data, use the fake-hotel-data-generator agent:
+
 ```bash
 # This agent generates validated hotel records and appends to hotels.json
 # It uses the hotel-schema-runtime.json for validation
@@ -197,3 +201,62 @@ To add fake hotel data, use the fake-hotel-data-generator agent:
 ### DevTools
 
 TanStack DevTools are configured in the root route with Router devtools panel. They appear in the bottom-right corner in development mode. Query state can be inspected under the key `['hotels', 'file-sync']`.
+
+## Testing
+
+This project uses Vitest for testing:
+
+```bash
+# Run all tests
+bun test
+
+# Run tests in watch mode (for development)
+bun test --watch
+```
+
+**Note**: No test files exist in `src/` yet. Tests should be created as `*.test.ts` or `*.test.tsx` alongside source files.
+
+## Known Issues
+
+### CSS @import Warning
+
+The dev server shows a PostCSS warning about `@import` statements in `src/styles.css`:
+
+```
+@import must precede all other statements (besides @charset or empty @layer)
+```
+
+This occurs because Google Fonts import (line 5) comes after other CSS rules. This is a cosmetic warning and doesn't affect functionality. To fix, move the Google Fonts import to line 1, before all other imports.
+
+## Custom Agents
+
+This project includes a custom agent for data generation:
+
+**fake-hotel-data-generator** (`.claude/agents/fake-hotel-data-generator.md`)
+
+- Generates validated fake hotel data using json-schema-faker skill
+- Validates against `hotel-schema-runtime.json`
+- Appends to `public/fake-data/hotels.json` with unique hash IDs and timestamps
+- Usage examples in agent description (invoked via Task tool)
+
+## Important Implementation Notes
+
+### Why simple-hooks.ts Instead of useLiveQuery?
+
+The project uses `simple-hooks.ts` for data access instead of the more complex `useLiveQuery` API from TanStack DB because:
+
+1. **File-based sync is simpler** than real-time database sync
+2. **queryCollectionOptions** provides basic query functionality without the full query builder
+3. The simplified hooks work directly with TanStack Query, avoiding compatibility issues
+4. Static file data doesn't require the reactive complexity of `useLiveQuery`
+
+Do NOT attempt to replace `simple-hooks.ts` with `hooks.ts` (which uses `useLiveQuery`) - this will cause "Cannot convert object to primitive value" errors.
+
+### In-Memory Mutations
+
+All mutations via `hotelOperations` are in-memory only:
+
+- `create/update/delete` work during the session
+- Changes are lost on page refresh
+- This is by design for the file-based sync approach
+- To make mutations persistent, you would need to implement file write operations in `file-loader.ts`

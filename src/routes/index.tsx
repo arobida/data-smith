@@ -1,16 +1,114 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { generateHotels } from '@/lib/server/generate-hotels'
+import { generateHotelsFallback } from '@/lib/server/generate-hotels-fallback'
+import { HotelList } from '@/components/HotelList'
 
 export const Route = createFileRoute('/')({ component: App })
 
 function App() {
   const [searchQuery, setSearchQuery] = useState('')
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [showResults, setShowResults] = useState(false)
+  const [fallbackHotels, setFallbackHotels] = useState<Array<any> | null>(null)
+  const queryClient = useQueryClient()
 
-  const handleSearch = (e: React.FormEvent) => {
+  const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Search query:', searchQuery)
+
+    if (!searchQuery.trim()) {
+      setError('Please enter a search query')
+      return
+    }
+
+    setError(null)
+    setIsGenerating(true)
+    setShowResults(false)
+    setFallbackHotels(null) // Clear previous fallback hotels
+
+    try {
+      const result = await generateHotels({ data: { query: searchQuery } })
+
+      if (!result.success) {
+        throw new Error(result.message)
+      }
+
+      // Server started the generation process
+      // Poll for new hotels every 5 seconds for up to 120 seconds (increased timeout)
+      const maxAttempts = 24 // 120 seconds total (2 minutes)
+      const pollInterval = 5000 // 5 seconds
+
+      const initialData = queryClient.getQueryData<Array<any>>([
+        'hotels',
+        'file-sync',
+      ])
+      const initialCount = initialData?.length || 0
+
+      let attempt = 0
+      let newHotelsFound = false
+
+      while (attempt < maxAttempts && !newHotelsFound) {
+        await new Promise((resolve) => setTimeout(resolve, pollInterval))
+
+        await queryClient.invalidateQueries({
+          queryKey: ['hotels', 'file-sync'],
+        })
+
+        // Wait a bit for the refetch to complete
+        await new Promise((resolve) => setTimeout(resolve, 500))
+
+        const currentData = queryClient.getQueryData<Array<any>>([
+          'hotels',
+          'file-sync',
+        ])
+        const currentCount = currentData?.length || 0
+
+        if (currentCount > initialCount) {
+          newHotelsFound = true
+          break
+        }
+
+        attempt++
+      }
+
+      if (!newHotelsFound) {
+        console.log('Main method failed, trying fallback...')
+
+        const fallbackResult = await generateHotelsFallback({
+          data: { query: searchQuery },
+        })
+
+        if (!fallbackResult.success) {
+          throw new Error(
+            `Generation failed. Main method: timeout, Fallback method: ${fallbackResult.message || 'unknown error'}`,
+          )
+        }
+
+        // Store the fallback hotels for immediate display
+        if (fallbackResult.hotels) {
+          setFallbackHotels(fallbackResult.hotels)
+        }
+
+        // Also invalidate cache so file-based sync picks them up eventually
+        await queryClient.invalidateQueries({
+          queryKey: ['hotels', 'file-sync'],
+        })
+      }
+
+      setShowResults(true)
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to generate hotels. Please try again.',
+      )
+    } finally {
+      setIsGenerating(false)
+    }
   }
 
   return (
@@ -234,13 +332,14 @@ function App() {
                     <Button
                       type="submit"
                       size="lg"
-                      className="bg-gradient-to-r from-[#FF6B35] to-[#F7931E] hover:from-[#F7931E] hover:to-[#FF6B35] text-white font-bold px-8 py-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 border-0"
+                      disabled={isGenerating}
+                      className="bg-gradient-to-r from-[#FF6B35] to-[#F7931E] hover:from-[#F7931E] hover:to-[#FF6B35] text-white font-bold px-8 py-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 border-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                       style={{
                         fontFamily: "'Bebas Neue', sans-serif",
                         letterSpacing: '0.5px',
                       }}
                     >
-                      EXPLORE
+                      {isGenerating ? 'GENERATING...' : 'EXPLORE'}
                     </Button>
                   </div>
 
@@ -280,6 +379,107 @@ function App() {
               ))}
             </div>
           </div>
+
+          {/* Loading State */}
+          {isGenerating && (
+            <div
+              className="animate-fade-in-up opacity-0 pt-12"
+              style={{ animationDelay: '0.2s' }}
+            >
+              <div className="max-w-2xl mx-auto bg-white/80 backdrop-blur-lg rounded-2xl shadow-2xl border-2 border-[#FF6B35]/20 p-8">
+                {/* Spinner */}
+                <div className="flex justify-center mb-6">
+                  <div className="relative">
+                    <div className="w-20 h-20 border-4 border-[#FF6B35]/20 border-t-[#FF6B35] rounded-full animate-spin"></div>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-12 h-12 bg-gradient-to-br from-[#FF6B35] to-[#F7931E] rounded-full animate-pulse"></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Loading Message */}
+                <div className="text-center">
+                  <h3
+                    className="text-2xl font-bold text-[#1B3A52] mb-2"
+                    style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+                  >
+                    CRAFTING YOUR PERFECT STAYS
+                  </h3>
+                  <p
+                    className="text-lg text-[#1B3A52]/70"
+                    style={{ fontFamily: "'Playfair Display', serif" }}
+                  >
+                    Generating personalized hotels for:{' '}
+                    <span className="italic font-semibold">
+                      "{searchQuery}"
+                    </span>
+                  </p>
+                  <p className="text-sm text-[#1B3A52]/50 mt-4">
+                    This may take a few moments...
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Error State */}
+          {error && (
+            <div
+              className="animate-fade-in-up opacity-0 pt-12"
+              style={{ animationDelay: '0.2s' }}
+            >
+              <div className="max-w-2xl mx-auto bg-red-50/90 backdrop-blur-lg rounded-2xl shadow-lg border-2 border-red-200 p-8">
+                <div className="text-center">
+                  <div className="text-5xl mb-4">⚠️</div>
+                  <h3
+                    className="text-xl font-bold text-red-800 mb-2"
+                    style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+                  >
+                    OOPS! SOMETHING WENT WRONG
+                  </h3>
+                  <p className="text-red-700 mb-4">{error}</p>
+                  <button
+                    onClick={() => setError(null)}
+                    className="px-6 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+                  >
+                    Try Again
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Results Section */}
+          {showResults && !isGenerating && (
+            <div className="pt-16 w-full max-w-7xl">
+              <div
+                className="text-center mb-8 animate-fade-in-up"
+                style={{ animationDelay: '0.1s' }}
+              >
+                <h2
+                  className="text-4xl md:text-5xl font-bold text-[#1B3A52] mb-4"
+                  style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+                >
+                  YOUR PERSONALIZED STAYS
+                </h2>
+                <p
+                  className="text-lg text-[#1B3A52]/70"
+                  style={{ fontFamily: "'Playfair Display', serif" }}
+                >
+                  {fallbackHotels
+                    ? '✨ Instantly generated hotels for you'
+                    : 'Fresh hotels generated just for you'}
+                </p>
+              </div>
+
+              <div className="bg-white/60 backdrop-blur-sm rounded-3xl shadow-xl p-6 md:p-8 border border-[#1B3A52]/10">
+                <HotelList
+                  searchQuery={searchQuery}
+                  fallbackHotels={fallbackHotels}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Bottom Decorative Text */}

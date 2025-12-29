@@ -1,5 +1,5 @@
-import hotelsData from '@/fake-data/hotels.json'
-import { hotelSchema, type Hotel } from './schema'
+import {  hotelSchema } from './schema'
+import type {Hotel} from './schema';
 
 interface FileRecord {
   id: string
@@ -11,33 +11,15 @@ interface FileRecord {
  * Loads hotels from the static JSON file and transforms them for use
  * in the Collection. Unwraps the .data property and validates each hotel.
  */
-export async function loadHotelsFromFile(): Promise<Hotel[]> {
+export async function loadHotelsFromFile(): Promise<Array<Hotel>> {
+  let records: Array<FileRecord> = []
+
   try {
-    const records = hotelsData as FileRecord[]
-    const hotels: Hotel[] = []
-    const errors: Array<{ id: string; error: unknown }> = []
-
-    for (const record of records) {
-      try {
-        // Extract hotel data from wrapper
-        const hotelData = record.data
-
-        // Validate with Zod schema
-        const validated = hotelSchema.parse(hotelData)
-        hotels.push(validated)
-      } catch (error) {
-        errors.push({ id: record.id, error })
-        console.warn(`Failed to parse hotel ${record.id}:`, error)
-      }
+    const response = await fetch('/fake-data/hotels.json')
+    if (!response.ok) {
+      throw new Error(`Failed to fetch hotels: ${response.statusText}`)
     }
-
-    if (errors.length > 0) {
-      console.warn(
-        `Loaded ${hotels.length} hotels with ${errors.length} validation errors`
-      )
-    }
-
-    return hotels
+    records = await response.json()
   } catch (error) {
     console.error('Failed to load hotels from file:', error)
 
@@ -50,4 +32,29 @@ export async function loadHotelsFromFile(): Promise<Hotel[]> {
     console.warn('Hotels data file not found, returning empty array')
     return []
   }
+
+  const hotels: Array<Hotel> = []
+  const errors: Array<{ id: string; error: unknown }> = []
+
+  for (const record of records) {
+    try {
+      // Extract hotel data from wrapper
+      const hotelData = record.data
+
+      // Validate with Zod schema
+      const validated = hotelSchema.parse(hotelData)
+      hotels.push(validated)
+    } catch (error) {
+      errors.push({ id: record.id, error })
+      console.warn(`Failed to parse hotel ${record.id}:`, error)
+    }
+  }
+
+  if (errors.length > 0) {
+    console.warn(
+      `Loaded ${hotels.length} hotels with ${errors.length} validation errors`,
+    )
+  }
+
+  return hotels
 }
