@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Skill(frontend-design:frontend-design)",
+      "Bash(bun dev)",
+      "Bash(bun add:*)",
+      "WebFetch(domain:tanstack.com)",
+      "WebSearch",
+      "Bash(grep:*)",
+      "Bash(lsof:*)",
+      "Bash(xargs kill:*)"
+    ]
+  }
+}

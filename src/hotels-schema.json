@@ -1,0 +1,266 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.com/schemas/listing-simple.schema.json",
+  "title": "Accommodation Listing (Simple)",
+  "description": "Minimal schema for card + detail views, compatible with json-schema-faker.",
+  "type": "object",
+  "additionalProperties": false,
+
+  "required": ["id", "title", "type", "location", "rating", "pricePreview"],
+
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable unique identifier."
+    },
+
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+
+    "type": {
+      "type": "string",
+      "description": "Accommodation type.",
+      "enum": [
+        "apartment",
+        "entire_home",
+        "private_room",
+        "hotel",
+        "house",
+        "studio",
+        "guesthouse",
+        "bnb",
+        "hostel",
+        "resort",
+        "other"
+      ]
+    },
+
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["city", "countryCode"],
+      "properties": {
+        "city": { "type": "string", "minLength": 1 },
+        "countryCode": { "$ref": "#/definitions/countryCode" },
+        "distanceToBeachMinutes": { "type": "integer", "minimum": 0 },
+        "coordinates": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "lng": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
+        }
+      }
+    },
+
+    "rating": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["score", "count"],
+      "properties": {
+        "score": { "type": "number", "minimum": 0, "maximum": 10 },
+        "count": { "type": "integer", "minimum": 0 }
+      }
+    },
+
+    "pricePreview": {
+      "type": "object",
+      "description": "Card-friendly pricing snapshot.",
+      "additionalProperties": false,
+      "required": ["currency", "nightly", "total", "nights"],
+      "properties": {
+        "currency": { "$ref": "#/definitions/currencyCode" },
+        "nightly": { "type": "number", "minimum": 0 },
+        "total": { "type": "number", "minimum": 0 },
+        "nights": { "type": "integer", "minimum": 1 },
+        "includesTax": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    },
+
+    "image": {
+      "type": "object",
+      "description": "Primary image used in the card.",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": { "type": "string", "format": "uri" },
+        "caption": { "type": "string" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      }
+    },
+
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+
+    "availability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "checkIn": { "type": "string", "format": "date" },
+        "checkOut": { "type": "string", "format": "date" },
+        "nights": { "type": "integer", "minimum": 1 }
+      }
+    },
+
+    "amenities": {
+      "type": "object",
+      "description": "Common booleans for detail view.",
+      "additionalProperties": false,
+      "properties": {
+        "freeWifi": { "type": "boolean" },
+        "airConditioning": { "type": "boolean" },
+        "kitchen": { "type": "boolean" },
+        "parking": { "type": "boolean" },
+        "petsAllowed": { "type": "boolean" },
+        "tv": { "type": "boolean" },
+        "washingMachine": { "type": "boolean" },
+        "balconyTerrace": { "type": "boolean" },
+        "seaView": { "type": "boolean" }
+      }
+    },
+
+    "details": {
+      "type": "object",
+      "description": "Light structural details for the detail view.",
+      "additionalProperties": false,
+      "properties": {
+        "floorAreaSqft": { "type": "integer", "minimum": 1 },
+        "bedrooms": { "type": "integer", "minimum": 0 },
+        "bathrooms": { "type": "number", "minimum": 0 },
+        "beds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "count"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "twin",
+                  "full",
+                  "queen",
+                  "king",
+                  "sofa_bed",
+                  "bunk",
+                  "futon",
+                  "crib",
+                  "other"
+                ]
+              },
+              "count": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    },
+
+    "policies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "smokingAllowed": { "type": "boolean" },
+        "petsAllowed": { "type": "boolean" },
+        "checkInWindow": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "string",
+              "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+            }
+          }
+        },
+        "checkOutWindow": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "string",
+              "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+            }
+          }
+        },
+        "cancellationPolicy": {
+          "type": "string",
+          "enum": [
+            "flexible",
+            "moderate",
+            "strict",
+            "non_refundable",
+            "provider_specific"
+          ]
+        }
+      }
+    },
+
+    "offers": {
+      "type": "array",
+      "description": "Per-provider bookable offers (used in detail view).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["provider", "url", "pricing"],
+        "properties": {
+          "provider": { "type": "string" },
+          "url": { "type": "string", "format": "uri" },
+          "instantBooking": { "type": "boolean" },
+          "pricing": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["currency", "total", "nights"],
+            "properties": {
+              "currency": {
+                "$ref": "#/definitions/currencyCode"
+              },
+              "nightly": { "type": "number", "minimum": 0 },
+              "total": { "type": "number", "minimum": 0 },
+              "nights": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    },
+
+    "description": {
+      "type": "string"
+    }
+  },
+
+  "definitions": {
+    "currencyCode": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 (e.g., USD, ILS)."
+    },
+    "countryCode": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "ISO 3166-1 alpha-2 (e.g., IL)."
+    }
+  }
+}
